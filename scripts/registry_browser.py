@@ -69,20 +69,21 @@ def configure_browser():
                 start = visible(page.get_by_role("button", name=re.compile("^Get Started$", re.I)))
                 skip = visible(page.get_by_text(re.compile("^Skip$", re.I)))
                 finish = visible(page.get_by_role("button", name=re.compile("^Finish$|^Done$", re.I)))
+                fields = [e for e in page.locator('input[type="password"]').all() if e.is_visible()]
                 if start is not None:
                     start.click()
-                elif skip is not None:
+                elif fields:
+                    password = "Mentor1!" + secrets.token_urlsafe(16)
+                    for index, field in enumerate(fields):
+                        field.fill("password" if len(fields) == 3 and index == 0 else password)
+                    local = evidence.parents[1] / ".local" / "registry-credentials.json"
+                    local.write_text(json.dumps({"user": "admin", "password": password}), encoding="utf-8")
+                    click(page, r"^Next$|^Continue$|^Save$")
+                elif skip is not None and skip.is_enabled():
                     skip.click()
-                elif finish is not None:
+                elif finish is not None and finish.is_enabled():
                     finish.click()
                 else:
-                    fields = [e for e in page.locator('input[type="password"]').all() if e.is_visible()]
-                    if fields:
-                        password = "Mentor1!" + secrets.token_urlsafe(16)
-                        for index, field in enumerate(fields):
-                            field.fill("password" if len(fields) == 3 and index == 0 else password)
-                        local = evidence.parents[1] / ".local" / "registry-credentials.json"
-                        local.write_text(json.dumps({"user": "admin", "password": password}), encoding="utf-8")
                     click(page, r"^Next$|^Continue$|^Save$")
                 page.wait_for_timeout(1500)
 
@@ -117,6 +118,7 @@ def configure_browser():
             page.screenshot(path=str(evidence / "jcr-ui-diagnostic.png"), full_page=True)
             (evidence / "jcr-ui-diagnostic.txt").write_text(page.locator("body").inner_text(),
                                                          encoding="utf-8")
+            (evidence / "jcr-ui-diagnostic.html").write_text(page.content(), encoding="utf-8")
             inputs = page.locator("input").evaluate_all(
                 "els => els.map(e => ({name:e.name,id:e.id,type:e.type,placeholder:e.placeholder}))"
             )
