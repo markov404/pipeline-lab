@@ -1,11 +1,15 @@
-# ВНИМАНИЕ: базовый образ устарел специально — на занятии Trivy покажет,
-# чем это грозит, и мы починим его вместе с преподавателем (занятие 1, шаг 4).
-FROM python:3.8-slim
+FROM python:3.12-slim-trixie
+
+# Install available Debian security fixes before scanning the runtime image.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip setuptools \
+    && pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
