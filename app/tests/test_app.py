@@ -1,4 +1,4 @@
-from app import app
+from app import APP_VERSION, app
 
 
 def client():
@@ -14,9 +14,11 @@ def test_index_returns_200():
 def test_index_contains_version():
     payload = client().get("/").get_json()
     assert payload["service"] == "demo-app"
-    assert "version" in payload
+    assert payload["version"] == APP_VERSION
 
 
 def test_health_is_ok():
-    payload = client().get("/health").get_json()
+    response = client().get("/health")
+    assert response.status_code == 200
+    payload = response.get_json()
     assert payload == {"status": "ok"}
