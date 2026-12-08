@@ -1,0 +1,2 @@
+NAME              IMAGE                                                    COMMAND                  SERVICE   CREATED          STATUS                   PORTS
+mentor-demo-app   localhost:8081/docker-release-local/pipeline-lab:1.0.1   "python -m flask --a…"   app       16 seconds ago   Up 5 seconds (healthy)   127.0.0.1:8080->8000/tcp

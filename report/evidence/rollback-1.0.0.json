@@ -1,0 +1,68 @@
+{
+  "version": "1.0.0",
+  "deploy_only": true,
+  "started_at": "2026-12-08T12:37:59.689864+00:00",
+  "steps": [
+    {
+      "command": [
+        "docker",
+        "--config",
+        "/home/runner/work/pipeline-lab/pipeline-lab/.local/docker",
+        "compose",
+        "-p",
+        "mentor-release",
+        "-f",
+        "docker-compose.deploy.yml",
+        "pull"
+      ],
+      "exit_code": 0,
+      "output": " Image localhost:8081/docker-release-local/pipeline-lab:1.0.0 Pulling \n Image localhost:8081/docker-release-local/pipeline-lab:1.0.0 Pulled \n"
+    },
+    {
+      "command": [
+        "docker",
+        "--config",
+        "/home/runner/work/pipeline-lab/pipeline-lab/.local/docker",
+        "compose",
+        "-p",
+        "mentor-release",
+        "-f",
+        "docker-compose.deploy.yml",
+        "up",
+        "-d",
+        "--wait",
+        "--wait-timeout",
+        "120"
+      ],
+      "exit_code": 0,
+      "output": " Container mentor-demo-app Recreate \n Container mentor-demo-app Recreated \n Container mentor-demo-app Starting \n Container mentor-demo-app Started \n Container mentor-demo-app Waiting \n Container mentor-demo-app Healthy \n"
+    },
+    {
+      "command": [
+        "docker",
+        "compose",
+        "-p",
+        "mentor-release",
+        "-f",
+        "docker-compose.deploy.yml",
+        "ps"
+      ],
+      "exit_code": 0,
+      "output": "NAME              IMAGE                                                    COMMAND                  SERVICE   CREATED          STATUS                   PORTS\nmentor-demo-app   localhost:8081/docker-release-local/pipeline-lab:1.0.0   \"python -m flask --a…\"   app       16 seconds ago   Up 5 seconds (healthy)   127.0.0.1:8080->8000/tcp\n"
+    },
+    {
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "scripts/smoke.py",
+        "--base-url",
+        "http://127.0.0.1:8080",
+        "--expected-version",
+        "1.0.0"
+      ],
+      "exit_code": 0,
+      "output": "{\"status\": \"ok\"}\n{\"service\": \"demo-app\", \"version\": \"1.0.0\"}\n"
+    }
+  ],
+  "success": true,
+  "duration_seconds": 16.19
+}

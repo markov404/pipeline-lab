@@ -1,0 +1,173 @@
+{
+  "version": "0.1.0",
+  "deploy_only": false,
+  "started_at": "2026-12-08T12:37:03.151591+00:00",
+  "steps": [
+    {
+      "command": [
+        "docker",
+        "--config",
+        "/home/runner/work/pipeline-lab/pipeline-lab/.local/docker",
+        "login",
+        "localhost:8081",
+        "--username",
+        "admin",
+        "--password-stdin"
+      ],
+      "exit_code": 0,
+      "output": "\nWARNING! Your credentials are stored unencrypted in '/home/runner/work/pipeline-lab/pipeline-lab/.local/docker/config.json'.\nConfigure a credential helper to remove this warning. See\nhttps://docs.docker.com/go/credential-store/\n\nLogin Succeeded\n"
+    },
+    {
+      "command": [
+        "docker",
+        "--config",
+        "/home/runner/work/pipeline-lab/pipeline-lab/.local/docker",
+        "pull",
+        "localhost:8081/docker/markov404/pipeline-lab:0.1.0"
+      ],
+      "exit_code": 0,
+      "output": "0.1.0: Pulling from docker/markov404/pipeline-lab\n464c71bd7d95: Pulling fs layer\n40748add9f4f: Pulling fs layer\n30cf67d7101c: Pulling fs layer\ne3e428093f5e: Pulling fs layer\n286d8c291daa: Pulling fs layer\neca35fad4bc5: Pulling fs layer\nf5ca790bd39e: Pulling fs layer\n63beca1e0837: Pulling fs layer\n57eed4f03a02: Pulling fs layer\n44136fa355b3: Already exists\n57eed4f03a02: Download complete\nf5ca790bd39e: Download complete\n8768c9e057e3: Download complete\n30cf67d7101c: Download complete\n464c71bd7d95: Download complete\n286d8c291daa: Download complete\n63beca1e0837: Download complete\ne3e428093f5e: Download complete\neca35fad4bc5: Download complete\n40748add9f4f: Download complete\n40748add9f4f: Pull complete\n30cf67d7101c: Pull complete\ne3e428093f5e: Pull complete\n286d8c291daa: Pull complete\n57eed4f03a02: Pull complete\nf5ca790bd39e: Pull complete\neca35fad4bc5: Pull complete\n464c71bd7d95: Pull complete\n63beca1e0837: Pull complete\nDigest: sha256:8baab18dceeb0251f5dfa10e62b381f622e5f4ae3f5c634012ddb5e443536c31\nStatus: Downloaded newer image for localhost:8081/docker/markov404/pipeline-lab:0.1.0\nlocalhost:8081/docker/markov404/pipeline-lab:0.1.0\n"
+    },
+    {
+      "command": [
+        "docker",
+        "tag",
+        "localhost:8081/docker/markov404/pipeline-lab:0.1.0",
+        "localhost:8081/docker-staging-local/pipeline-lab:0.1.0"
+      ],
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "docker",
+        "--config",
+        "/home/runner/work/pipeline-lab/pipeline-lab/.local/docker",
+        "push",
+        "localhost:8081/docker-staging-local/pipeline-lab:0.1.0"
+      ],
+      "exit_code": 0,
+      "output": "The push refers to repository [localhost:8081/docker-staging-local/pipeline-lab]\neca35fad4bc5: Layer already exists\nf5ca790bd39e: Layer already exists\n57eed4f03a02: Layer already exists\n30cf67d7101c: Layer already exists\n63beca1e0837: Layer already exists\n8768c9e057e3: Already exists\n464c71bd7d95: Layer already exists\ne3e428093f5e: Layer already exists\n286d8c291daa: Layer already exists\n40748add9f4f: Layer already exists\n44136fa355b3: Pushed\n0.1.0: digest: sha256:8baab18dceeb0251f5dfa10e62b381f622e5f4ae3f5c634012ddb5e443536c31 size: 856\n"
+    },
+    {
+      "command": [
+        "/home/runner/work/pipeline-lab/pipeline-lab/.tools/jf",
+        "c",
+        "add",
+        "lab",
+        "--url=http://127.0.0.1:8082",
+        "--artifactory-url=http://127.0.0.1:8081/artifactory",
+        "--user=admin",
+        "--password=<redacted>",
+        "--interactive=false",
+        "--overwrite=true"
+      ],
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "/home/runner/work/pipeline-lab/pipeline-lab/.tools/jf",
+        "rt",
+        "docker-promote",
+        "pipeline-lab",
+        "docker-staging-local",
+        "docker-release-local",
+        "--source-tag=0.1.0",
+        "--target-tag=0.1.0",
+        "--copy=true",
+        "--server-id=lab"
+      ],
+      "exit_code": 0,
+      "output": "12:37:11 [Info] Promoted image pipeline-lab to: docker-release-local repository.\n"
+    },
+    {
+      "command": [
+        "/home/runner/work/pipeline-lab/pipeline-lab/.tools/jf",
+        "rt",
+        "s",
+        "docker-release-local/pipeline-lab/0.1.0/*",
+        "--server-id=lab"
+      ],
+      "exit_code": 0,
+      "output": "12:37:11 [Info] Searching artifacts...\n12:37:11 [Info] Found 1 artifact.\n[\n  {\n    \"path\": \"docker-release-local/pipeline-lab/0.1.0/list.manifest.json\",\n    \"type\": \"file\",\n    \"size\": 856,\n    \"created\": \"2026-12-08T12:37:10.612Z\",\n    \"modified\": \"2026-12-08T12:37:10.612Z\",\n    \"sha1\": \"78c8f0aeb8d53455f169a6e15f08308e0e2c8e0e\",\n    \"sha256\": \"8baab18dceeb0251f5dfa10e62b381f622e5f4ae3f5c634012ddb5e443536c31\",\n    \"md5\": \"3423e40584d1074905480510b5b558d9\",\n    \"props\": {\n      \"artifactory.content-type\": [\n        \"application/vnd.oci.image.index.v1+json\"\n      ],\n      \"docker.manifest\": [\n        \"0.1.0\"\n      ],\n      \"docker.manifest.digest\": [\n        \"sha256:8baab18dceeb0251f5dfa10e62b381f622e5f4ae3f5c634012ddb5e443536c31\"\n      ],\n      \"docker.manifest.type\": [\n        \"application/vnd.oci.image.index.v1+json\"\n      ],\n      \"docker.repoName\": [\n        \"pipeline-lab\"\n      ],\n      \"sha256\": [\n        \"8baab18dceeb0251f5dfa10e62b381f622e5f4ae3f5c634012ddb5e443536c31\"\n      ]\n    }\n  }\n]\n"
+    },
+    {
+      "command": [
+        "docker",
+        "--config",
+        "/home/runner/work/pipeline-lab/pipeline-lab/.local/docker",
+        "compose",
+        "-p",
+        "mentor-release",
+        "-f",
+        "docker-compose.deploy.yml",
+        "pull"
+      ],
+      "exit_code": 0,
+      "output": " Image localhost:8081/docker-release-local/pipeline-lab:0.1.0 Pulling \n Image localhost:8081/docker-release-local/pipeline-lab:0.1.0 Pulled \n"
+    },
+    {
+      "command": [
+        "docker",
+        "--config",
+        "/home/runner/work/pipeline-lab/pipeline-lab/.local/docker",
+        "compose",
+        "-p",
+        "mentor-release",
+        "-f",
+        "docker-compose.deploy.yml",
+        "up",
+        "-d",
+        "--wait",
+        "--wait-timeout",
+        "120"
+      ],
+      "exit_code": 0,
+      "output": " Network mentor-release_default Creating \n Network mentor-release_default Created \n Container mentor-demo-app Creating \n Container mentor-demo-app Created \n Container mentor-demo-app Starting \n Container mentor-demo-app Started \n Container mentor-demo-app Waiting \n Container mentor-demo-app Healthy \n"
+    },
+    {
+      "command": [
+        "docker",
+        "compose",
+        "-p",
+        "mentor-release",
+        "-f",
+        "docker-compose.deploy.yml",
+        "ps"
+      ],
+      "exit_code": 0,
+      "output": "NAME              IMAGE                                                    COMMAND                  SERVICE   CREATED         STATUS                   PORTS\nmentor-demo-app   localhost:8081/docker-release-local/pipeline-lab:0.1.0   \"python -m flask --a…\"   app       8 seconds ago   Up 5 seconds (healthy)   127.0.0.1:8080->8000/tcp\n"
+    },
+    {
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "scripts/smoke.py",
+        "--base-url",
+        "http://127.0.0.1:8080",
+        "--expected-version",
+        "0.1.0"
+      ],
+      "exit_code": 0,
+      "output": "{\"status\": \"ok\"}\n{\"service\": \"demo-app\", \"version\": \"0.1.0\"}\n"
+    }
+  ],
+  "release_storage": {
+    "repo": "docker-release-local",
+    "path": "/pipeline-lab/0.1.0",
+    "created": "2026-12-08T12:37:10.614Z",
+    "createdBy": "admin",
+    "lastModified": "2026-12-08T12:37:10.614Z",
+    "modifiedBy": "admin",
+    "lastUpdated": "2026-12-08T12:37:10.614Z",
+    "children": [
+      {
+        "uri": "/list.manifest.json",
+        "folder": false
+      }
+    ],
+    "uri": "http://localhost:8081/artifactory/api/storage/docker-release-local/pipeline-lab/0.1.0"
+  },
+  "success": true,
+  "duration_seconds": 16.052
+}

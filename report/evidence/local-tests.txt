@@ -1,0 +1,13 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.1, pytest-8.3.3, pluggy-1.7.0 -- D:\mark\hse\������� ����������\pipeline-lab\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\mark\hse\������� ����������\pipeline-lab
+configfile: pytest.ini
+testpaths: app/tests
+collecting ... collected 3 items
+
+app/tests/test_app.py::test_index_returns_200 PASSED                     [ 33%]
+app/tests/test_app.py::test_index_contains_version PASSED                [ 66%]
+app/tests/test_app.py::test_health_is_ok PASSED                          [100%]
+
+============================== 3 passed in 0.72s ==============================

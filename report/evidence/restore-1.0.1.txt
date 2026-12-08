@@ -1,0 +1,22 @@
+$ docker --config /home/runner/work/pipeline-lab/pipeline-lab/.local/docker compose -p mentor-release -f docker-compose.deploy.yml pull
+ Image localhost:8081/docker-release-local/pipeline-lab:1.0.1 Pulling 
+ Image localhost:8081/docker-release-local/pipeline-lab:1.0.1 Pulled 
+
+$ docker --config /home/runner/work/pipeline-lab/pipeline-lab/.local/docker compose -p mentor-release -f docker-compose.deploy.yml up -d --wait --wait-timeout 120
+ Container mentor-demo-app Recreate 
+ Container mentor-demo-app Recreated 
+ Container mentor-demo-app Starting 
+ Container mentor-demo-app Started 
+ Container mentor-demo-app Waiting 
+ Container mentor-demo-app Healthy 
+
+{"status": "ok"}
+{"deployment": "release", "service": "demo-app", "version": "1.0.1"}
+$ docker compose -p mentor-release -f docker-compose.deploy.yml ps
+NAME              IMAGE                                                    COMMAND                  SERVICE   CREATED          STATUS                   PORTS
+mentor-demo-app   localhost:8081/docker-release-local/pipeline-lab:1.0.1   "python -m flask --a…"   app       16 seconds ago   Up 5 seconds (healthy)   127.0.0.1:8080->8000/tcp
+
+$ /opt/hostedtoolcache/Python/3.12.16/x64/bin/python scripts/smoke.py --base-url http://127.0.0.1:8080 --expected-version 1.0.1
+{"status": "ok"}
+{"deployment": "release", "service": "demo-app", "version": "1.0.1"}
+

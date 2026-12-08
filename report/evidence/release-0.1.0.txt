@@ -1,0 +1,125 @@
+$ docker --config /home/runner/work/pipeline-lab/pipeline-lab/.local/docker login localhost:8081 --username admin --password-stdin
+
+WARNING! Your credentials are stored unencrypted in '/home/runner/work/pipeline-lab/pipeline-lab/.local/docker/config.json'.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/go/credential-store/
+
+Login Succeeded
+
+$ docker --config /home/runner/work/pipeline-lab/pipeline-lab/.local/docker pull localhost:8081/docker/markov404/pipeline-lab:0.1.0
+0.1.0: Pulling from docker/markov404/pipeline-lab
+464c71bd7d95: Pulling fs layer
+40748add9f4f: Pulling fs layer
+30cf67d7101c: Pulling fs layer
+e3e428093f5e: Pulling fs layer
+286d8c291daa: Pulling fs layer
+eca35fad4bc5: Pulling fs layer
+f5ca790bd39e: Pulling fs layer
+63beca1e0837: Pulling fs layer
+57eed4f03a02: Pulling fs layer
+44136fa355b3: Already exists
+57eed4f03a02: Download complete
+f5ca790bd39e: Download complete
+8768c9e057e3: Download complete
+30cf67d7101c: Download complete
+464c71bd7d95: Download complete
+286d8c291daa: Download complete
+63beca1e0837: Download complete
+e3e428093f5e: Download complete
+eca35fad4bc5: Download complete
+40748add9f4f: Download complete
+40748add9f4f: Pull complete
+30cf67d7101c: Pull complete
+e3e428093f5e: Pull complete
+286d8c291daa: Pull complete
+57eed4f03a02: Pull complete
+f5ca790bd39e: Pull complete
+eca35fad4bc5: Pull complete
+464c71bd7d95: Pull complete
+63beca1e0837: Pull complete
+Digest: sha256:8baab18dceeb0251f5dfa10e62b381f622e5f4ae3f5c634012ddb5e443536c31
+Status: Downloaded newer image for localhost:8081/docker/markov404/pipeline-lab:0.1.0
+localhost:8081/docker/markov404/pipeline-lab:0.1.0
+
+$ docker tag localhost:8081/docker/markov404/pipeline-lab:0.1.0 localhost:8081/docker-staging-local/pipeline-lab:0.1.0
+
+$ docker --config /home/runner/work/pipeline-lab/pipeline-lab/.local/docker push localhost:8081/docker-staging-local/pipeline-lab:0.1.0
+The push refers to repository [localhost:8081/docker-staging-local/pipeline-lab]
+eca35fad4bc5: Layer already exists
+f5ca790bd39e: Layer already exists
+57eed4f03a02: Layer already exists
+30cf67d7101c: Layer already exists
+63beca1e0837: Layer already exists
+8768c9e057e3: Already exists
+464c71bd7d95: Layer already exists
+e3e428093f5e: Layer already exists
+286d8c291daa: Layer already exists
+40748add9f4f: Layer already exists
+44136fa355b3: Pushed
+0.1.0: digest: sha256:8baab18dceeb0251f5dfa10e62b381f622e5f4ae3f5c634012ddb5e443536c31 size: 856
+
+$ /home/runner/work/pipeline-lab/pipeline-lab/.tools/jf c add lab --url=http://127.0.0.1:8082 --artifactory-url=http://127.0.0.1:8081/artifactory --user=admin --password=<redacted> --interactive=false --overwrite=true
+
+$ /home/runner/work/pipeline-lab/pipeline-lab/.tools/jf rt docker-promote pipeline-lab docker-staging-local docker-release-local --source-tag=0.1.0 --target-tag=0.1.0 --copy=true --server-id=lab
+12:37:11 [Info] Promoted image pipeline-lab to: docker-release-local repository.
+
+$ /home/runner/work/pipeline-lab/pipeline-lab/.tools/jf rt s docker-release-local/pipeline-lab/0.1.0/* --server-id=lab
+12:37:11 [Info] Searching artifacts...
+12:37:11 [Info] Found 1 artifact.
+[
+  {
+    "path": "docker-release-local/pipeline-lab/0.1.0/list.manifest.json",
+    "type": "file",
+    "size": 856,
+    "created": "2026-12-08T12:37:10.612Z",
+    "modified": "2026-12-08T12:37:10.612Z",
+    "sha1": "78c8f0aeb8d53455f169a6e15f08308e0e2c8e0e",
+    "sha256": "8baab18dceeb0251f5dfa10e62b381f622e5f4ae3f5c634012ddb5e443536c31",
+    "md5": "3423e40584d1074905480510b5b558d9",
+    "props": {
+      "artifactory.content-type": [
+        "application/vnd.oci.image.index.v1+json"
+      ],
+      "docker.manifest": [
+        "0.1.0"
+      ],
+      "docker.manifest.digest": [
+        "sha256:8baab18dceeb0251f5dfa10e62b381f622e5f4ae3f5c634012ddb5e443536c31"
+      ],
+      "docker.manifest.type": [
+        "application/vnd.oci.image.index.v1+json"
+      ],
+      "docker.repoName": [
+        "pipeline-lab"
+      ],
+      "sha256": [
+        "8baab18dceeb0251f5dfa10e62b381f622e5f4ae3f5c634012ddb5e443536c31"
+      ]
+    }
+  }
+]
+
+$ docker --config /home/runner/work/pipeline-lab/pipeline-lab/.local/docker compose -p mentor-release -f docker-compose.deploy.yml pull
+ Image localhost:8081/docker-release-local/pipeline-lab:0.1.0 Pulling 
+ Image localhost:8081/docker-release-local/pipeline-lab:0.1.0 Pulled 
+
+$ docker --config /home/runner/work/pipeline-lab/pipeline-lab/.local/docker compose -p mentor-release -f docker-compose.deploy.yml up -d --wait --wait-timeout 120
+ Network mentor-release_default Creating 
+ Network mentor-release_default Created 
+ Container mentor-demo-app Creating 
+ Container mentor-demo-app Created 
+ Container mentor-demo-app Starting 
+ Container mentor-demo-app Started 
+ Container mentor-demo-app Waiting 
+ Container mentor-demo-app Healthy 
+
+{"status": "ok"}
+{"service": "demo-app", "version": "0.1.0"}
+$ docker compose -p mentor-release -f docker-compose.deploy.yml ps
+NAME              IMAGE                                                    COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+mentor-demo-app   localhost:8081/docker-release-local/pipeline-lab:0.1.0   "python -m flask --a…"   app       8 seconds ago   Up 5 seconds (healthy)   127.0.0.1:8080->8000/tcp
+
+$ /opt/hostedtoolcache/Python/3.12.16/x64/bin/python scripts/smoke.py --base-url http://127.0.0.1:8080 --expected-version 0.1.0
+{"status": "ok"}
+{"service": "demo-app", "version": "0.1.0"}
+

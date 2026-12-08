@@ -1,0 +1,11 @@
+
+URL base has been successfully updated to "http://localhost:8081".
+
+JCR login route: http://127.0.0.1:8082/ui/admin/onboarding-page
+Stored the new JCR admin password in the ignored local credentials file.
+Created through JCR UI: docker-ghcr http://127.0.0.1:8082/ui/admin/repositories/
+Created through JCR UI: docker-staging-local http://127.0.0.1:8082/ui/admin/repositories/
+Created through JCR UI: docker-release-local http://127.0.0.1:8082/ui/admin/repositories/
+Created through JCR UI: docker http://127.0.0.1:8082/ui/admin/repositories/
+JCR temporary authentication lock: retrying after eight seconds.
+Authenticated JCR version: {'version': '7.161.26', 'revision': '86126900', 'servicesVersions': {'package_handler_version': '5.675.60'}, 'addons': ['docker', 'properties'], 'license': 'JFrog Container Registry', 'entitlements': {'EVENT_BASED_PULL_REPLICATION': False, 'SMART_REMOTE_TARGET_FOR_EDGE': False, 'REPO_REPLICATION': False, 'MULTIPUSH_REPLICATION': False}}
