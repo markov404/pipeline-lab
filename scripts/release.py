@@ -42,8 +42,16 @@ def release(version, deploy_only=False):
                 "started_at": datetime.now(timezone.utc).isoformat(), "steps": steps}
     try:
         if not deploy_only:
-            run("docker", "--config", str(ROOT / ".local" / "docker"), "login", "localhost:8081",
-                "--username", user, "--password-stdin", stdin=password + "\n")
+            for attempt in range(4):
+                try:
+                    run("docker", "--config", str(ROOT / ".local" / "docker"), "login", "localhost:8081",
+                        "--username", user, "--password-stdin", stdin=password + "\n")
+                    break
+                except RuntimeError:
+                    if attempt == 3 or "blocked due to recurrent request failures" not in steps[-1]["output"]:
+                        raise
+                    print("JCR temporary login lock: waiting eight seconds before retrying.", flush=True)
+                    time.sleep(8)
             # This image must travel through the Artifactory remote cache.
             source = f"localhost:8081/docker/markov404/pipeline-lab:{version}"
             target = f"localhost:8081/docker-staging-local/pipeline-lab:{version}"

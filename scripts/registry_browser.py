@@ -111,7 +111,20 @@ def configure_browser(user, initial_password):
                     fill(page, "URL", "https://ghcr.io", ["url"])
                 if kind == "virtual":
                     entry = page.get_by_text("docker-ghcr", exact=True)
-                    wait_visible(page, entry).dblclick()
+                    wait_visible(page, entry).click()
+                    selected = wait_visible(page, page.get_by_text(re.compile(r"^0\s+Selected Repositories")))
+                    boundary = selected.bounding_box()
+                    buttons = []
+                    for button in page.get_by_role("button").all():
+                        box = button.bounding_box() if button.is_visible() else None
+                        if box and boundary["x"] - 110 < box["x"] + box["width"] / 2 < boundary["x"]:
+                            if boundary["y"] + 35 < box["y"] < boundary["y"] + 350:
+                                buttons.append((box["y"], button))
+                    buttons.sort(key=lambda item: item[0])
+                    if len(buttons) != 4:
+                        raise RuntimeError(f"Expected four repository transfer controls, found {len(buttons)}")
+                    buttons[1][1].click()  # Single right arrow: add the selected remote repository.
+                    wait_visible(page, page.get_by_text(re.compile(r"^1\s+Selected Repositories")))
                 page.screenshot(path=str(evidence / f"jcr-config-{name}.png"), full_page=True)
                 click(page, rf"^Create\s+{kind}\s+Repository$|^Create$")
                 page.wait_for_timeout(2000)
