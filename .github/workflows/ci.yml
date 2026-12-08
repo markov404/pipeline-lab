@@ -5,6 +5,11 @@ on:
     branches: [main, 'exercise/smoke-failure']
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      build_cache:
+        description: 'Use saved Docker layers (disable for the cold/warm comparison)'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -66,7 +71,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: APP_VERSION=${{ steps.version.outputs.value }}
-          cache-from: type=gha
+          cache-from: ${{ github.event_name != 'workflow_dispatch' && 'type=gha' || inputs.build_cache && 'type=gha' || '' }}
           cache-to: type=gha,mode=max
       - name: Full vulnerability report (including unfixed)
         uses: aquasecurity/trivy-action@v0.36.0
