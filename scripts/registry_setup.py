@@ -1,0 +1,50 @@
+"""Create the four Artifactory repositories used in the lab (localhost only)."""
+import base64
+import json
+import os
+from urllib.request import Request, urlopen
+
+BASE_URL = os.environ.get("ARTIFACTORY_URL", "http://127.0.0.1:8081/artifactory")
+
+
+def api(method, path, data=None, content_type="application/json"):
+    user = os.environ.get("ARTIFACTORY_USER", "admin")
+    password = os.environ.get("ARTIFACTORY_PASSWORD", "password")
+    encoded = base64.b64encode(f"{user}:{password}".encode()).decode()
+    if isinstance(data, dict):
+        data = json.dumps(data).encode()
+    elif isinstance(data, str):
+        data = data.encode()
+    request = Request(
+        f"{BASE_URL}{path}", data=data, method=method,
+        headers={"Authorization": f"Basic {encoded}", "Content-Type": content_type},
+    )
+    with urlopen(request, timeout=90) as response:
+        result = response.read().decode()
+    try:
+        return json.loads(result)
+    except ValueError:
+        return result
+
+
+def setup():
+    # JCR refuses Docker requests before its first-run EULA is accepted.
+    print(api("POST", "/ui/jcr/eula/accept"))
+    print(api("PUT", "/api/system/configuration/baseUrl",
+              "http://localhost:8081", "text/plain"))
+    repositories = [
+        {"key": "docker-ghcr", "rclass": "remote", "packageType": "docker",
+         "url": "https://ghcr.io", "dockerApiVersion": "V2",
+         "enableTokenAuthentication": True, "storeArtifactsLocally": True},
+        {"key": "docker-staging-local", "rclass": "local", "packageType": "docker"},
+        {"key": "docker-release-local", "rclass": "local", "packageType": "docker"},
+        {"key": "docker", "rclass": "virtual", "packageType": "docker",
+         "repositories": ["docker-ghcr"]},
+    ]
+    for config in repositories:
+        print(api("PUT", f"/api/repositories/{config['key']}", config))
+    print(json.dumps(api("GET", "/api/repositories"), indent=2))
+
+
+if __name__ == "__main__":
+    setup()
