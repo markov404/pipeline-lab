@@ -7,6 +7,10 @@ permissions:
   contents: read
   packages: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   registry-promotion-rollback:
     runs-on: ubuntu-latest
@@ -58,6 +62,8 @@ jobs:
           python scripts/release.py 1.0.1 --deploy-only | tee report/evidence/restore-1.0.1.txt
           curl --fail http://127.0.0.1:8080/health | tee report/evidence/final-health.json
           docker compose -p mentor-release -f docker-compose.deploy.yml ps | tee report/evidence/final-compose-ps.txt
+      - name: Independently verify all recorded outcomes
+        run: python scripts/verify_cycle.py
       - name: Save runner-side evidence and diagnostic logs
         if: always()
         run: |

@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 BASE_URL = os.environ.get("ARTIFACTORY_URL", "http://127.0.0.1:8081/artifactory")
@@ -19,8 +20,12 @@ def api(method, path, data=None, content_type="application/json"):
         f"{BASE_URL}{path}", data=data, method=method,
         headers={"Authorization": f"Basic {encoded}", "Content-Type": content_type},
     )
-    with urlopen(request, timeout=90) as response:
-        result = response.read().decode()
+    try:
+        with urlopen(request, timeout=90) as response:
+            result = response.read().decode()
+    except HTTPError as error:
+        message = error.read().decode(errors="replace")
+        raise RuntimeError(f"{method} {path}: HTTP {error.code}: {message}") from error
     try:
         return json.loads(result)
     except ValueError:
@@ -42,6 +47,7 @@ def setup():
          "repositories": ["docker-ghcr"]},
     ]
     for config in repositories:
+        config["repoLayoutRef"] = "simple-default"
         print(api("PUT", f"/api/repositories/{config['key']}", config))
     print(json.dumps(api("GET", "/api/repositories"), indent=2))
 
