@@ -3,15 +3,22 @@ import base64
 import argparse
 import json
 import os
+from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 BASE_URL = os.environ.get("ARTIFACTORY_URL", "http://127.0.0.1:8081/artifactory")
 
 
+def credentials():
+    path = Path(__file__).resolve().parents[1] / ".local" / "registry-credentials.json"
+    local = json.loads(path.read_text()) if path.exists() else {}
+    return (os.environ.get("ARTIFACTORY_USER", local.get("user", "admin")),
+            os.environ.get("ARTIFACTORY_PASSWORD", local.get("password", "password")))
+
+
 def api(method, path, data=None, content_type="application/json"):
-    user = os.environ.get("ARTIFACTORY_USER", "admin")
-    password = os.environ.get("ARTIFACTORY_PASSWORD", "password")
+    user, password = credentials()
     encoded = base64.b64encode(f"{user}:{password}".encode()).decode()
     if isinstance(data, dict):
         data = json.dumps(data).encode()

@@ -9,7 +9,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-from registry_setup import api
+from registry_setup import api, credentials
 from smoke import check
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,8 +26,7 @@ def release(version, deploy_only=False):
     child_env["JFROG_CLI_HOME_DIR"] = str(ROOT / ".local" / "jfrog")
     child_env["JFROG_CLI_OFFER_CONFIG"] = "false"
     child_env["CI"] = "true"
-    user = os.environ.get("ARTIFACTORY_USER", "admin")
-    password = os.environ.get("ARTIFACTORY_PASSWORD", "password")
+    user, password = credentials()
 
     def run(*args, stdin=None):
         safe_args = ["--password=<redacted>" if a.startswith("--password=") else a for a in args]

@@ -1,8 +1,10 @@
 """Configure the free JCR edition through its supported repository UI."""
 import os
+import json
 from pathlib import Path
 import re
 import shutil
+import secrets
 
 from playwright.sync_api import sync_playwright
 
@@ -36,6 +38,12 @@ def configure_browser():
             if target is not None:
                 target.fill(value)
                 return
+        for element in page.locator("label").filter(has_text=re.compile(label, re.I)).all():
+            for parent in ("..", "../.."):
+                target = visible(element.locator(parent).locator("input"))
+                if target is not None:
+                    target.fill(value)
+                    return
         raise RuntimeError(f"UI input not found: {label}")
 
     with sync_playwright() as playwright:
@@ -52,6 +60,31 @@ def configure_browser():
             page.wait_for_timeout(4000)
             page.screenshot(path=str(evidence / "jcr-after-login.png"), full_page=True)
             print("JCR login route:", page.url, flush=True)
+            # Complete the supported first-run wizard before configuring repositories.
+            for step in range(12):
+                if "onboarding" not in page.url and not visible(page.get_by_text(
+                        re.compile("WELCOME TO JFROG", re.I))):
+                    break
+                page.screenshot(path=str(evidence / f"jcr-onboarding-{step}.png"), full_page=True)
+                start = visible(page.get_by_role("button", name=re.compile("^Get Started$", re.I)))
+                skip = visible(page.get_by_text(re.compile("^Skip$", re.I)))
+                finish = visible(page.get_by_role("button", name=re.compile("^Finish$|^Done$", re.I)))
+                if start is not None:
+                    start.click()
+                elif skip is not None:
+                    skip.click()
+                elif finish is not None:
+                    finish.click()
+                else:
+                    fields = [e for e in page.locator('input[type="password"]').all() if e.is_visible()]
+                    if fields:
+                        password = "Mentor1!" + secrets.token_urlsafe(16)
+                        for index, field in enumerate(fields):
+                            field.fill("password" if len(fields) == 3 and index == 0 else password)
+                        local = evidence.parents[1] / ".local" / "registry-credentials.json"
+                        local.write_text(json.dumps({"user": "admin", "password": password}), encoding="utf-8")
+                    click(page, r"^Next$|^Continue$|^Save$")
+                page.wait_for_timeout(1500)
 
             specs = [("remote", "docker-ghcr"), ("local", "docker-staging-local"),
                      ("local", "docker-release-local"), ("virtual", "docker")]
@@ -59,7 +92,7 @@ def configure_browser():
                 page.goto(f"http://127.0.0.1:8082/ui/admin/repositories/{kind}",
                           wait_until="domcontentloaded")
                 page.wait_for_timeout(3000)
-                click(page, r"Add Repositor|Create Repositor")
+                click(page, r"Add Repositor|Create (a )?Repositor")
                 click(page, rf"^{kind}\s*(Repository)?$")
                 docker = page.get_by_text("Docker", exact=True)
                 docker.first.wait_for(timeout=15000)
