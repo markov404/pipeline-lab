@@ -52,7 +52,10 @@ def release(version, deploy_only=False):
             run("docker", "tag", source, target)
             run("docker", "--config", str(ROOT / ".local" / "docker"), "push", target)
             cli = str(ROOT / ".tools" / ("jf.exe" if os.name == "nt" else "jf"))
-            auth = ["--url=http://127.0.0.1:8081/artifactory", f"--user={user}", f"--password={password}"]
+            run(cli, "c", "add", "lab", "--url=http://127.0.0.1:8082",
+                "--artifactory-url=http://127.0.0.1:8081/artifactory", f"--user={user}",
+                f"--password={password}", "--interactive=false", "--overwrite=true")
+            auth = ["--server-id=lab"]
             run(cli, "rt", "docker-promote", "pipeline-lab", "docker-staging-local",
                 "docker-release-local", f"--source-tag={version}", f"--target-tag={version}",
                 "--copy=true", *auth)
