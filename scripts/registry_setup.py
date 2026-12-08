@@ -3,6 +3,7 @@ import base64
 import argparse
 import json
 import os
+import time
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -28,12 +29,18 @@ def api(method, path, data=None, content_type="application/json"):
         f"{BASE_URL}{path}", data=data, method=method,
         headers={"Authorization": f"Basic {encoded}", "Content-Type": content_type},
     )
-    try:
-        with urlopen(request, timeout=90) as response:
-            result = response.read().decode()
-    except HTTPError as error:
-        message = error.read().decode(errors="replace")
-        raise RuntimeError(f"{method} {path}: HTTP {error.code}: {message}") from error
+    for attempt in range(5):
+        try:
+            with urlopen(request, timeout=90) as response:
+                result = response.read().decode()
+            break
+        except HTTPError as error:
+            message = error.read().decode(errors="replace")
+            if attempt < 4 and "blocked due to recurrent request failures" in message:
+                print("JCR temporary authentication lock: retrying after eight seconds.", flush=True)
+                time.sleep(8)
+                continue
+            raise RuntimeError(f"{method} {path}: HTTP {error.code}: {message}") from error
     try:
         return json.loads(result)
     except ValueError:
