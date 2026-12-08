@@ -80,12 +80,13 @@ def configure_browser(user, initial_password):
                 fields = [e for e in page.locator('input[type="password"]').all() if e.is_visible()]
                 if start is not None:
                     start.click()
-                elif fields:
+                elif fields and visible(page.get_by_text(re.compile("Retype Password", re.I))) is not None:
                     password = "Mentor1!" + secrets.token_urlsafe(16)
                     for index, field in enumerate(fields):
                         field.fill("password" if len(fields) == 3 and index == 0 else password)
                     local = evidence.parents[1] / ".local" / "registry-credentials.json"
                     local.write_text(json.dumps({"user": "admin", "password": password}), encoding="utf-8")
+                    print("Stored the new JCR admin password in the ignored local credentials file.", flush=True)
                     click(page, r"^Next$|^Continue$|^Save$")
                 elif skip is not None and skip.is_enabled():
                     skip.click()

@@ -48,6 +48,7 @@ def setup(browser=False):
     if browser:
         from registry_browser import configure_browser
         configure_browser(*credentials())
+        print("Authenticated JCR version:", api("GET", "/api/system/version"))
         return
     repositories = [
         {"key": "docker-ghcr", "rclass": "remote", "packageType": "docker",
