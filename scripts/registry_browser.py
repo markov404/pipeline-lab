@@ -1,5 +1,4 @@
 """Configure the free JCR edition through its supported repository UI."""
-import os
 import json
 from pathlib import Path
 import re
@@ -9,25 +8,34 @@ import secrets
 from playwright.sync_api import sync_playwright
 
 
-def configure_browser():
+def configure_browser(user, initial_password):
     evidence = Path(__file__).resolve().parents[1] / "report" / "evidence"
     evidence.mkdir(parents=True, exist_ok=True)
 
-    def visible(locator):
-        for index in range(locator.count()):
+    def visible(locator, last=False):
+        indices = list(range(locator.count()))
+        for index in reversed(indices) if last else indices:
             element = locator.nth(index)
             if element.is_visible():
                 return element
         return None
 
-    def click(page, pattern):
-        target = visible(page.get_by_role("button", name=re.compile(pattern, re.I)))
+    def click(page, pattern, last=False):
+        target = visible(page.get_by_role("button", name=re.compile(pattern, re.I)), last=last)
         if target is None:
-            target = visible(page.get_by_text(re.compile(pattern, re.I)))
+            target = visible(page.get_by_text(re.compile(pattern, re.I)), last=last)
         if target is None:
             raise RuntimeError(f"UI control not found: {pattern}")
         target.click()
         page.wait_for_timeout(900)
+
+    def wait_visible(page, locator):
+        for _ in range(75):
+            target = visible(locator, last=True)
+            if target is not None:
+                return target
+            page.wait_for_timeout(200)
+        raise RuntimeError("Expected UI element did not become visible")
 
     def fill(page, label, value, names):
         selectors = [page.get_by_label(re.compile(label, re.I))]
@@ -54,8 +62,8 @@ def configure_browser():
         try:
             page.goto("http://127.0.0.1:8082/ui/login", wait_until="domcontentloaded")
             page.locator('input[type="password"]').wait_for(timeout=90000)
-            fill(page, "User", os.environ.get("ARTIFACTORY_USER", "admin"), ["user", "username"])
-            fill(page, "Password", os.environ.get("ARTIFACTORY_PASSWORD", "password"), ["password"])
+            fill(page, "User", user, ["user", "username"])
+            fill(page, "Password", initial_password, ["password"])
             click(page, r"^Log\s*In$|^Sign\s*In$")
             page.wait_for_timeout(4000)
             page.screenshot(path=str(evidence / "jcr-after-login.png"), full_page=True)
@@ -94,18 +102,16 @@ def configure_browser():
                           wait_until="domcontentloaded")
                 page.wait_for_timeout(3000)
                 click(page, r"Add Repositor|Create (a )?Repositor")
-                click(page, rf"^{kind}\s*(Repository)?$")
+                click(page, rf"^{kind}\s*(Repository)?$", last=True)
                 docker = page.get_by_text("Docker", exact=True)
-                docker.first.wait_for(timeout=15000)
-                visible(docker).click()
+                wait_visible(page, docker).click()
                 page.wait_for_timeout(1500)
                 fill(page, "Repository Key", name, ["repoKey", "key"])
                 if kind == "remote":
                     fill(page, "URL", "https://ghcr.io", ["url"])
                 if kind == "virtual":
                     entry = page.get_by_text("docker-ghcr", exact=True)
-                    entry.first.wait_for(timeout=10000)
-                    visible(entry).dblclick()
+                    wait_visible(page, entry).dblclick()
                 page.screenshot(path=str(evidence / f"jcr-config-{name}.png"), full_page=True)
                 click(page, rf"^Create\s+{kind}\s+Repository$|^Create$")
                 page.wait_for_timeout(2000)
@@ -118,7 +124,13 @@ def configure_browser():
             page.screenshot(path=str(evidence / "jcr-ui-diagnostic.png"), full_page=True)
             (evidence / "jcr-ui-diagnostic.txt").write_text(page.locator("body").inner_text(),
                                                          encoding="utf-8")
-            (evidence / "jcr-ui-diagnostic.html").write_text(page.content(), encoding="utf-8")
+            html = page.evaluate("""() => {
+                const copy = document.documentElement.cloneNode(true);
+                copy.querySelectorAll('input[type=password]').forEach(
+                    el => el.setAttribute('value', '[redacted]'));
+                return copy.outerHTML;
+            }""")
+            (evidence / "jcr-ui-diagnostic.html").write_text(html, encoding="utf-8")
             inputs = page.locator("input").evaluate_all(
                 "els => els.map(e => ({name:e.name,id:e.id,type:e.type,placeholder:e.placeholder}))"
             )

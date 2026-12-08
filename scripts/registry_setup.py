@@ -47,7 +47,7 @@ def setup(browser=False):
               "http://localhost:8081", "text/plain"))
     if browser:
         from registry_browser import configure_browser
-        configure_browser()
+        configure_browser(*credentials())
         return
     repositories = [
         {"key": "docker-ghcr", "rclass": "remote", "packageType": "docker",
