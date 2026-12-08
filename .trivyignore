@@ -1,0 +1,3 @@
+# No CVEs are suppressed. Fixable HIGH/CRITICAL findings block publication.
+# Findings without an available fix remain visible in trivy-all.json.
+# Revisit the base image and this policy on every release.

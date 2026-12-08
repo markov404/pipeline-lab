@@ -1,0 +1,12 @@
+services:
+  app:
+    image: localhost:8081/docker-release-local/pipeline-lab:${APP_VERSION:-1.0.0}
+    container_name: mentor-demo-app
+    ports:
+      - '127.0.0.1:8080:8000'
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
