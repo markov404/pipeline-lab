@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main, 'exercise/**']
+    branches: [main, exercise/smoke-failure]
     tags: ['v*']
   workflow_dispatch:
 
