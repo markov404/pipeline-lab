@@ -28,6 +28,7 @@ services:
         condition: service_healthy
     environment:
       JF_JFCONNECT_ENABLED: "false"   # без этого UI может не открываться
+      JF_SHARED_EXTRAJAVAOPTS: "-Xms512m -Xmx1536m"
       JF_SHARED_DATABASE_TYPE: postgresql
       JF_SHARED_DATABASE_DRIVER: org.postgresql.Driver
       JF_SHARED_DATABASE_URL: jdbc:postgresql://postgres:5432/artifactory

@@ -1,0 +1,75 @@
+name: full-cycle
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  registry-promotion-rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare individual local registry key and CLI
+        run: |
+          python scripts/init_local.py
+          mkdir -p .tools report/evidence
+          curl --fail --location --retry 3 https://releases.jfrog.io/artifactory/jfrog-cli/v2-jf/2.136.0/jfrog-cli-linux-amd64/jf -o .tools/jf
+          chmod +x .tools/jf
+          .tools/jf --version
+          df -h /
+      - name: Start PostgreSQL and Artifactory on this runner
+        run: docker compose -p mentor-pipeline up -d
+      - name: Wait for Artifactory
+        timeout-minutes: 12
+        run: |
+          for attempt in $(seq 1 120); do
+            if curl --silent --fail http://127.0.0.1:8081/artifactory/api/system/ping; then
+              break
+            fi
+            sleep 5
+          done
+          curl --fail http://127.0.0.1:8081/artifactory/api/system/ping
+      - name: Configure remote, virtual, staging and release
+        run: python scripts/registry_setup.py | tee report/evidence/registry-setup.txt
+      - name: Verify tagged application 0.1.0 through Artifactory
+        run: python scripts/release.py 0.1.0 | tee report/evidence/release-0.1.0.txt
+      - name: Release 1.0.0 through staging and release
+        run: |
+          python scripts/release.py 1.0.0 | tee report/evidence/release-1.0.0.txt
+          curl --fail http://127.0.0.1:8080/ | tee report/evidence/http-1.0.0.json
+          docker image inspect localhost:8081/docker-staging-local/pipeline-lab:1.0.0 localhost:8081/docker-release-local/pipeline-lab:1.0.0 --format '{{.Id}}' | tee report/evidence/promoted-image-ids.txt
+      - name: Release 1.0.1 with the visible application change
+        run: |
+          python scripts/release.py 1.0.1 | tee report/evidence/release-1.0.1.txt
+          curl --fail http://127.0.0.1:8080/ | tee report/evidence/http-1.0.1.json
+      - name: Roll back to 1.0.0 without any build
+        run: |
+          python scripts/release.py 1.0.0 --deploy-only | tee report/evidence/rollback-1.0.0.txt
+          curl --fail http://127.0.0.1:8080/ | tee report/evidence/http-after-rollback.json
+      - name: Restore 1.0.1 and record final health
+        run: |
+          python scripts/release.py 1.0.1 --deploy-only | tee report/evidence/restore-1.0.1.txt
+          curl --fail http://127.0.0.1:8080/health | tee report/evidence/final-health.json
+          docker compose -p mentor-release -f docker-compose.deploy.yml ps | tee report/evidence/final-compose-ps.txt
+      - name: Save runner-side evidence and diagnostic logs
+        if: always()
+        run: |
+          docker compose -p mentor-pipeline ps --all > report/evidence/registry-compose-ps.txt
+          docker compose -p mentor-pipeline logs --no-color --tail 150 > report/evidence/registry-logs.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-cycle-evidence
+          path: report/evidence/
+      - name: Stop this job's disposable containers
+        if: always()
+        run: |
+          docker compose -p mentor-release -f docker-compose.deploy.yml down
+          docker compose -p mentor-pipeline down
