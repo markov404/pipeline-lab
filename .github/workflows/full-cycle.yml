@@ -22,6 +22,7 @@ jobs:
           python-version: '3.12'
       - name: Prepare individual local registry key and CLI
         run: |
+          pip install playwright
           python scripts/init_local.py
           mkdir -p .tools report/evidence
           curl --fail --location --retry 3 https://releases.jfrog.io/artifactory/jfrog-cli/v2-jf/2.136.0/jfrog-cli-linux-amd64/jf -o .tools/jf
@@ -41,7 +42,7 @@ jobs:
           done
           curl --fail http://127.0.0.1:8081/artifactory/api/system/ping
       - name: Configure remote, virtual, staging and release
-        run: python scripts/registry_setup.py | tee report/evidence/registry-setup.txt
+        run: python scripts/registry_setup.py --browser | tee report/evidence/registry-setup.txt
       - name: Verify tagged application 0.1.0 through Artifactory
         run: python scripts/release.py 0.1.0 | tee report/evidence/release-0.1.0.txt
       - name: Release 1.0.0 through staging and release

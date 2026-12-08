@@ -1,0 +1,93 @@
+"""Configure the free JCR edition through its supported repository UI."""
+import os
+from pathlib import Path
+import re
+import shutil
+
+from playwright.sync_api import sync_playwright
+
+
+def configure_browser():
+    evidence = Path(__file__).resolve().parents[1] / "report" / "evidence"
+    evidence.mkdir(parents=True, exist_ok=True)
+
+    def visible(locator):
+        for index in range(locator.count()):
+            element = locator.nth(index)
+            if element.is_visible():
+                return element
+        return None
+
+    def click(page, pattern):
+        target = visible(page.get_by_role("button", name=re.compile(pattern, re.I)))
+        if target is None:
+            target = visible(page.get_by_text(re.compile(pattern, re.I)))
+        if target is None:
+            raise RuntimeError(f"UI control not found: {pattern}")
+        target.click()
+        page.wait_for_timeout(900)
+
+    def fill(page, label, value, names):
+        selectors = [page.get_by_label(re.compile(label, re.I))]
+        selectors += [page.locator(f'input[name="{name}"], input[id="{name}"]') for name in names]
+        selectors += [page.locator(f'input[placeholder*="{label}" i]')]
+        for selector in selectors:
+            target = visible(selector)
+            if target is not None:
+                target.fill(value)
+                return
+        raise RuntimeError(f"UI input not found: {label}")
+
+    with sync_playwright() as playwright:
+        executable = shutil.which("google-chrome") or shutil.which("chromium")
+        browser = playwright.chromium.launch(executable_path=executable, headless=True,
+                                               args=["--no-sandbox"])
+        page = browser.new_page(viewport={"width": 1440, "height": 1100})
+        try:
+            page.goto("http://127.0.0.1:8082/ui/login", wait_until="domcontentloaded")
+            page.locator('input[type="password"]').wait_for(timeout=90000)
+            fill(page, "User", os.environ.get("ARTIFACTORY_USER", "admin"), ["user", "username"])
+            fill(page, "Password", os.environ.get("ARTIFACTORY_PASSWORD", "password"), ["password"])
+            click(page, r"^Log\s*In$|^Sign\s*In$")
+            page.wait_for_timeout(4000)
+            page.screenshot(path=str(evidence / "jcr-after-login.png"), full_page=True)
+            print("JCR login route:", page.url, flush=True)
+
+            specs = [("remote", "docker-ghcr"), ("local", "docker-staging-local"),
+                     ("local", "docker-release-local"), ("virtual", "docker")]
+            for kind, name in specs:
+                page.goto(f"http://127.0.0.1:8082/ui/admin/repositories/{kind}",
+                          wait_until="domcontentloaded")
+                page.wait_for_timeout(3000)
+                click(page, r"Add Repositor|Create Repositor")
+                click(page, rf"^{kind}\s*(Repository)?$")
+                docker = page.get_by_text("Docker", exact=True)
+                docker.first.wait_for(timeout=15000)
+                visible(docker).click()
+                page.wait_for_timeout(1500)
+                fill(page, "Repository Key", name, ["repoKey", "key"])
+                if kind == "remote":
+                    fill(page, "URL", "https://ghcr.io", ["url"])
+                if kind == "virtual":
+                    entry = page.get_by_text("docker-ghcr", exact=True)
+                    entry.first.wait_for(timeout=10000)
+                    visible(entry).dblclick()
+                page.screenshot(path=str(evidence / f"jcr-config-{name}.png"), full_page=True)
+                click(page, rf"^Create\s+{kind}\s+Repository$|^Create$")
+                page.wait_for_timeout(2000)
+                print("Created through JCR UI:", name, page.url, flush=True)
+            page.goto("http://127.0.0.1:8082/ui/admin/repositories/local",
+                      wait_until="domcontentloaded")
+            page.wait_for_timeout(2000)
+            page.screenshot(path=str(evidence / "jcr-repositories.png"), full_page=True)
+        except Exception:
+            page.screenshot(path=str(evidence / "jcr-ui-diagnostic.png"), full_page=True)
+            (evidence / "jcr-ui-diagnostic.txt").write_text(page.locator("body").inner_text(),
+                                                         encoding="utf-8")
+            inputs = page.locator("input").evaluate_all(
+                "els => els.map(e => ({name:e.name,id:e.id,type:e.type,placeholder:e.placeholder}))"
+            )
+            print("UI input descriptors:", inputs, flush=True)
+            raise
+        finally:
+            browser.close()

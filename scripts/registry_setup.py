@@ -1,5 +1,6 @@
 """Create the four Artifactory repositories used in the lab (localhost only)."""
 import base64
+import argparse
 import json
 import os
 from urllib.error import HTTPError
@@ -32,11 +33,15 @@ def api(method, path, data=None, content_type="application/json"):
         return result
 
 
-def setup():
+def setup(browser=False):
     # JCR refuses Docker requests before its first-run EULA is accepted.
     print(api("POST", "/ui/jcr/eula/accept"))
     print(api("PUT", "/api/system/configuration/baseUrl",
               "http://localhost:8081", "text/plain"))
+    if browser:
+        from registry_browser import configure_browser
+        configure_browser()
+        return
     repositories = [
         {"key": "docker-ghcr", "rclass": "remote", "packageType": "docker",
          "url": "https://ghcr.io", "dockerApiVersion": "V2",
@@ -53,4 +58,6 @@ def setup():
 
 
 if __name__ == "__main__":
-    setup()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--browser", action="store_true", help="Use the free JCR repository UI")
+    setup(parser.parse_args().browser)
